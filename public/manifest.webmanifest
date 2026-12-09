@@ -1,0 +1,19 @@
+{
+  "name": "It's me — MYDAY",
+  "short_name": "It's me",
+  "description": "Personal daily journal, money tracker, self-improvement, and life lessons.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#faf8f5",
+  "theme_color": "#6d579c",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
