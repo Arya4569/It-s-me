@@ -43,6 +43,7 @@ export const ReflectionSection: React.FC = () => {
 
   const [form, setForm] = useState<ReflectionFormState>(() => emptyReflection(today));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showAllReflection, setShowAllReflection] = useState<boolean>(false);
   const [savedBanner, setSavedBanner] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [deleteTarget, setDeleteTarget] = useState<DailyReflection | null>(null);
@@ -78,6 +79,7 @@ export const ReflectionSection: React.FC = () => {
     saveReflection(form, editingId || undefined);
     setEditingId(null);
     setForm(emptyReflection(today));
+    setShowAllReflection(false);
     setSavedBanner(true);
     showToast('Your day has been saved. Keep growing. ♡');
   };
@@ -95,6 +97,15 @@ export const ReflectionSection: React.FC = () => {
       gratefulFor: item.gratefulFor,
       betterTomorrow: item.betterTomorrow,
     });
+    setShowAllReflection(
+      Boolean(
+        item.bestThing ||
+          item.madeUnhappy ||
+          item.achievedToday ||
+          item.learnedToday ||
+          item.doneBetter
+      )
+    );
     setSavedBanner(false);
     setError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -177,105 +188,122 @@ export const ReflectionSection: React.FC = () => {
           </datalist>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="ref-best">
-              2. What was the best thing that happened today?
-            </label>
-            <textarea
-              id="ref-best"
-              rows={3}
-              value={form.bestThing}
-              onChange={(e) => updateField('bestThing', e.target.value)}
-              placeholder="A moment worth holding onto..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="ref-unhappy">
-              3. What made me unhappy?
-            </label>
-            <textarea
-              id="ref-unhappy"
-              rows={3}
-              value={form.madeUnhappy}
-              onChange={(e) => updateField('madeUnhappy', e.target.value)}
-              placeholder="Let it go softly before you sleep..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="ref-achieved">
-              4. What did I achieve today?
-            </label>
-            <textarea
-              id="ref-achieved"
-              rows={3}
-              value={form.achievedToday}
-              onChange={(e) => updateField('achievedToday', e.target.value)}
-              placeholder="Big or small, every step counts..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="ref-learned">
-              5. What did I learn today?
-            </label>
-            <textarea
-              id="ref-learned"
-              rows={3}
-              value={form.learnedToday}
-              onChange={(e) => updateField('learnedToday', e.target.value)}
-              placeholder="Something new about life, work, or yourself..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="ref-better">
-              6. What could I have done better?
-            </label>
-            <textarea
-              id="ref-better"
-              rows={3}
-              value={form.doneBetter}
-              onChange={(e) => updateField('doneBetter', e.target.value)}
-              placeholder="Reflect kindly without harsh judgment..."
-              className="input-field resize-y"
-            />
-          </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label className="block text-sm font-medium" htmlFor="ref-grateful">
-              7. What am I grateful for?
+              What am I grateful for?
             </label>
             <textarea
               id="ref-grateful"
-              rows={3}
+              rows={2}
               value={form.gratefulFor}
               onChange={(e) => updateField('gratefulFor', e.target.value)}
-              placeholder="People, health, quiet moments, opportunities..."
+              placeholder="People, health, quiet moments..."
+              className="input-field resize-y"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium" htmlFor="ref-tomorrow">
+              One thing to do better tomorrow?
+            </label>
+            <textarea
+              id="ref-tomorrow"
+              rows={2}
+              value={form.betterTomorrow}
+              onChange={(e) => updateField('betterTomorrow', e.target.value)}
+              placeholder="One gentle intention for tomorrow..."
               className="input-field resize-y"
             />
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-sm font-medium" htmlFor="ref-tomorrow">
-            8. What is one thing I want to do better tomorrow?
-          </label>
-          <textarea
-            id="ref-tomorrow"
-            rows={2}
-            value={form.betterTomorrow}
-            onChange={(e) => updateField('betterTomorrow', e.target.value)}
-            placeholder="One clear intention for tomorrow morning..."
-            className="input-field resize-y"
-          />
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowAllReflection((s) => !s)}
+            className="text-xs font-medium cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-lavender-strong)' }}
+          >
+            {showAllReflection
+              ? '− Fewer questions'
+              : '+ More evening questions (Best thing, Unhappy, Achieved, Learned, Better)'}
+          </button>
         </div>
+
+        {showAllReflection && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="ref-best">
+                What was the best thing that happened today?
+              </label>
+              <textarea
+                id="ref-best"
+                rows={2}
+                value={form.bestThing}
+                onChange={(e) => updateField('bestThing', e.target.value)}
+                placeholder="A moment worth holding onto..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="ref-unhappy">
+                What made me unhappy?
+              </label>
+              <textarea
+                id="ref-unhappy"
+                rows={2}
+                value={form.madeUnhappy}
+                onChange={(e) => updateField('madeUnhappy', e.target.value)}
+                placeholder="Let it go softly before sleep..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="ref-achieved">
+                What did I achieve today?
+              </label>
+              <textarea
+                id="ref-achieved"
+                rows={2}
+                value={form.achievedToday}
+                onChange={(e) => updateField('achievedToday', e.target.value)}
+                placeholder="Big or small, every step counts..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="ref-learned">
+                What did I learn today?
+              </label>
+              <textarea
+                id="ref-learned"
+                rows={2}
+                value={form.learnedToday}
+                onChange={(e) => updateField('learnedToday', e.target.value)}
+                placeholder="Something new about life or yourself..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="md:col-span-2 space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="ref-better">
+                What could I have done better?
+              </label>
+              <textarea
+                id="ref-better"
+                rows={2}
+                value={form.doneBetter}
+                onChange={(e) => updateField('doneBetter', e.target.value)}
+                placeholder="Reflect kindly without harsh judgment..."
+                className="input-field resize-y"
+              />
+            </div>
+          </div>
+        )}
 
         {error && (
           <p className="text-sm" style={{ color: 'var(--accent-pink-strong)' }}>
@@ -290,6 +318,7 @@ export const ReflectionSection: React.FC = () => {
               onClick={() => {
                 setEditingId(null);
                 setForm(emptyReflection(today));
+                setShowAllReflection(false);
               }}
               className="btn-secondary"
             >

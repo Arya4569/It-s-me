@@ -56,6 +56,7 @@ export const PeopleSection: React.FC = () => {
 
   const [form, setForm] = useState<PeopleFormState>(() => emptyPeopleForm(today));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showContextFields, setShowContextFields] = useState<boolean>(false);
   const [nameSearch, setNameSearch] = useState<string>('');
   const [dateFilter, setDateFilter] = useState<string>('');
   const [deleteTarget, setDeleteTarget] = useState<PeopleNote | null>(null);
@@ -98,6 +99,7 @@ export const PeopleSection: React.FC = () => {
     showToast(editingId ? 'Conversation record updated.' : 'Conversation saved privately.');
     setEditingId(null);
     setForm(emptyPeopleForm(today));
+    setShowContextFields(false);
   };
 
   const handleEdit = (note: PeopleNote) => {
@@ -112,6 +114,7 @@ export const PeopleSection: React.FC = () => {
       understood: note.understood,
       lessonLearned: note.lessonLearned,
     });
+    setShowContextFields(Boolean(note.whatHappened || note.howIFelt || note.understood));
     setError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -119,6 +122,7 @@ export const PeopleSection: React.FC = () => {
   const handleCancelEdit = () => {
     setEditingId(null);
     setForm(emptyPeopleForm(today));
+    setShowContextFields(false);
     setError('');
   };
 
@@ -217,59 +221,17 @@ export const PeopleSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-sm font-medium" htmlFor="whatTheySaid">
-            What did they say?
-          </label>
-          <textarea
-            id="whatTheySaid"
-            rows={2}
-            value={form.whatTheySaid}
-            onChange={(e) => updateField('whatTheySaid', e.target.value)}
-            placeholder="Write their exact words or the essence of what they told you..."
-            className="input-field resize-y"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="peopleWhatHappened">
-              What happened?
+            <label className="block text-sm font-medium" htmlFor="whatTheySaid">
+              What did they say?
             </label>
             <textarea
-              id="peopleWhatHappened"
-              rows={3}
-              value={form.whatHappened}
-              onChange={(e) => updateField('whatHappened', e.target.value)}
-              placeholder="The situation or context around the conversation..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="howIFelt">
-              How did I feel?
-            </label>
-            <textarea
-              id="howIFelt"
-              rows={3}
-              value={form.howIFelt}
-              onChange={(e) => updateField('howIFelt', e.target.value)}
-              placeholder="Hurt, valued, confused, inspired, calm..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="understood">
-              What did I understand from this conversation?
-            </label>
-            <textarea
-              id="understood"
-              rows={3}
-              value={form.understood}
-              onChange={(e) => updateField('understood', e.target.value)}
-              placeholder="What became clearer to you afterward?"
+              id="whatTheySaid"
+              rows={2}
+              value={form.whatTheySaid}
+              onChange={(e) => updateField('whatTheySaid', e.target.value)}
+              placeholder="Write their words or main message..."
               className="input-field resize-y"
             />
           </div>
@@ -280,7 +242,7 @@ export const PeopleSection: React.FC = () => {
             </label>
             <textarea
               id="peopleLesson"
-              rows={3}
+              rows={2}
               value={form.lessonLearned}
               onChange={(e) => updateField('lessonLearned', e.target.value)}
               placeholder="What will you remember or carry forward?"
@@ -288,6 +250,65 @@ export const PeopleSection: React.FC = () => {
             />
           </div>
         </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowContextFields((s) => !s)}
+            className="text-xs font-medium cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-lavender-strong)' }}
+          >
+            {showContextFields
+              ? '− Hide optional context'
+              : '+ Add more details (What happened, How I felt, What I understood)'}
+          </button>
+        </div>
+
+        {showContextFields && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="peopleWhatHappened">
+                What happened?
+              </label>
+              <textarea
+                id="peopleWhatHappened"
+                rows={2}
+                value={form.whatHappened}
+                onChange={(e) => updateField('whatHappened', e.target.value)}
+                placeholder="Situation or context..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="howIFelt">
+                How did I feel?
+              </label>
+              <textarea
+                id="howIFelt"
+                rows={2}
+                value={form.howIFelt}
+                onChange={(e) => updateField('howIFelt', e.target.value)}
+                placeholder="Calm, hurt, valued, inspired..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="understood">
+                What did I understand?
+              </label>
+              <textarea
+                id="understood"
+                rows={2}
+                value={form.understood}
+                onChange={(e) => updateField('understood', e.target.value)}
+                placeholder="What became clearer afterward?"
+                className="input-field resize-y"
+              />
+            </div>
+          </div>
+        )}
 
         {error && (
           <p className="text-sm" style={{ color: 'var(--accent-pink-strong)' }}>

@@ -62,6 +62,7 @@ export const LessonsSection: React.FC = () => {
   // Never Repeat state
   const [lessonForm, setLessonForm] = useState<LessonFormState>(() => emptyLesson(today));
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
+  const [showFullLessonStory, setShowFullLessonStory] = useState<boolean>(false);
   const [lessonError, setLessonError] = useState<string>('');
   const [lessonSearch, setLessonSearch] = useState<string>('');
   const [favoritesOnly, setFavoritesOnly] = useState<boolean>(false);
@@ -99,6 +100,7 @@ export const LessonsSection: React.FC = () => {
     showToast(editingLessonId ? 'Life lesson updated.' : 'Life lesson saved. Stay wise. ♡');
     setEditingLessonId(null);
     setLessonForm(emptyLesson(today));
+    setShowFullLessonStory(false);
     setLessonError('');
   };
 
@@ -114,6 +116,9 @@ export const LessonsSection: React.FC = () => {
       promiseToSelf: item.promiseToSelf,
       isFavorite: item.isFavorite,
     });
+    setShowFullLessonStory(
+      Boolean(item.whatHappened || item.mistakeMade || item.rememberForever)
+    );
     setLessonError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -284,62 +289,14 @@ export const LessonsSection: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium" htmlFor="ll-happened">
-                  What happened?
-                </label>
-                <textarea
-                  id="ll-happened"
-                  rows={3}
-                  value={lessonForm.whatHappened}
-                  onChange={(e) =>
-                    setLessonForm((p) => ({ ...p, whatHappened: e.target.value }))
-                  }
-                  placeholder="Describe the situation honestly..."
-                  className="input-field resize-y"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium" htmlFor="ll-mistake">
-                  What mistake did I make?
-                </label>
-                <textarea
-                  id="ll-mistake"
-                  rows={3}
-                  value={lessonForm.mistakeMade}
-                  onChange={(e) =>
-                    setLessonForm((p) => ({ ...p, mistakeMade: e.target.value }))
-                  }
-                  placeholder="Where did things go wrong?"
-                  className="input-field resize-y"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium" htmlFor="ll-learned">
-                  What did I learn from it?
-                </label>
-                <textarea
-                  id="ll-learned"
-                  rows={3}
-                  value={lessonForm.lessonLearned}
-                  onChange={(e) =>
-                    setLessonForm((p) => ({ ...p, lessonLearned: e.target.value }))
-                  }
-                  placeholder="The truth this experience revealed..."
-                  className="input-field resize-y"
-                />
-              </div>
-
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-sm font-medium" htmlFor="ll-never">
                   What should I never repeat?
                 </label>
                 <textarea
                   id="ll-never"
-                  rows={3}
+                  rows={2}
                   value={lessonForm.neverRepeat}
                   onChange={(e) =>
                     setLessonForm((p) => ({ ...p, neverRepeat: e.target.value }))
@@ -350,22 +307,22 @@ export const LessonsSection: React.FC = () => {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium" htmlFor="ll-forever">
-                  What should I remember forever?
+                <label className="block text-sm font-medium" htmlFor="ll-learned">
+                  What did I learn from it?
                 </label>
                 <textarea
-                  id="ll-forever"
+                  id="ll-learned"
                   rows={2}
-                  value={lessonForm.rememberForever}
+                  value={lessonForm.lessonLearned}
                   onChange={(e) =>
-                    setLessonForm((p) => ({ ...p, rememberForever: e.target.value }))
+                    setLessonForm((p) => ({ ...p, lessonLearned: e.target.value }))
                   }
-                  placeholder="Keep this close to your heart..."
+                  placeholder="The truth this experience revealed..."
                   className="input-field resize-y"
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="md:col-span-2 space-y-1.5">
                 <label className="block text-sm font-medium" htmlFor="ll-promise">
                   What promise am I making to myself?
                 </label>
@@ -381,6 +338,71 @@ export const LessonsSection: React.FC = () => {
                 />
               </div>
             </div>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowFullLessonStory((s) => !s)}
+                className="text-xs font-medium cursor-pointer hover:underline"
+                style={{ color: 'var(--accent-lavender-strong)' }}
+              >
+                {showFullLessonStory
+                  ? '− Hide optional story fields'
+                  : '+ Add full story (What happened, Mistake made, Remember forever)'}
+              </button>
+            </div>
+
+            {showFullLessonStory && (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium" htmlFor="ll-happened">
+                    What happened?
+                  </label>
+                  <textarea
+                    id="ll-happened"
+                    rows={2}
+                    value={lessonForm.whatHappened}
+                    onChange={(e) =>
+                      setLessonForm((p) => ({ ...p, whatHappened: e.target.value }))
+                    }
+                    placeholder="Describe the situation..."
+                    className="input-field resize-y"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium" htmlFor="ll-mistake">
+                    What mistake did I make?
+                  </label>
+                  <textarea
+                    id="ll-mistake"
+                    rows={2}
+                    value={lessonForm.mistakeMade}
+                    onChange={(e) =>
+                      setLessonForm((p) => ({ ...p, mistakeMade: e.target.value }))
+                    }
+                    placeholder="Where did things go wrong?"
+                    className="input-field resize-y"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium" htmlFor="ll-forever">
+                    What should I remember forever?
+                  </label>
+                  <textarea
+                    id="ll-forever"
+                    rows={2}
+                    value={lessonForm.rememberForever}
+                    onChange={(e) =>
+                      setLessonForm((p) => ({ ...p, rememberForever: e.target.value }))
+                    }
+                    placeholder="Keep this close to your heart..."
+                    className="input-field resize-y"
+                  />
+                </div>
+              </div>
+            )}
 
             {lessonError && (
               <p className="text-sm" style={{ color: 'var(--accent-pink-strong)' }}>

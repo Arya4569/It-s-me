@@ -68,6 +68,7 @@ export const JournalSection: React.FC = () => {
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [showMorePrompts, setShowMorePrompts] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [dateFilter, setDateFilter] = useState<string>('');
   const [deleteTarget, setDeleteTarget] = useState<JournalEntry | null>(null);
@@ -148,6 +149,7 @@ export const JournalSection: React.FC = () => {
     showToast(editingId ? 'Journal entry updated.' : 'Journal entry saved.');
     setEditingId(null);
     setForm(emptyForm(form.date));
+    setShowMorePrompts(false);
     setAutoSaveStatus('');
     setFocusMode(false);
   };
@@ -165,6 +167,15 @@ export const JournalSection: React.FC = () => {
       bestMoment: entry.bestMoment,
       otherThoughts: entry.otherThoughts,
     });
+    const hasExtra = Boolean(
+      entry.madeHappy ||
+        entry.madeSad ||
+        entry.thinkingAbout ||
+        entry.feelingRightNow ||
+        entry.bestMoment ||
+        entry.otherThoughts
+    );
+    setShowMorePrompts(hasExtra);
     setFormError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -172,6 +183,7 @@ export const JournalSection: React.FC = () => {
   const handleCancelEdit = () => {
     setEditingId(null);
     setForm(emptyForm());
+    setShowMorePrompts(false);
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch {
@@ -299,96 +311,111 @@ export const JournalSection: React.FC = () => {
             rows={4}
             value={form.whatHappened}
             onChange={(e) => updateField('whatHappened', e.target.value)}
-            placeholder="Write freely about the moments and events of your day..."
+            placeholder="Write a quick note or full story about your day..."
             className="input-field resize-y"
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="madeHappy">
-              What made me happy?
-            </label>
-            <textarea
-              id="madeHappy"
-              rows={3}
-              value={form.madeHappy}
-              onChange={(e) => updateField('madeHappy', e.target.value)}
-              placeholder="Even a small peaceful moment counts..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="madeSad">
-              What made me sad?
-            </label>
-            <textarea
-              id="madeSad"
-              rows={3}
-              value={form.madeSad}
-              onChange={(e) => updateField('madeSad', e.target.value)}
-              placeholder="Anything weighing on you today..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="thinkingAbout">
-              What am I thinking about?
-            </label>
-            <textarea
-              id="thinkingAbout"
-              rows={3}
-              value={form.thinkingAbout}
-              onChange={(e) => updateField('thinkingAbout', e.target.value)}
-              placeholder="Thoughts on your mind..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="feelingRightNow">
-              What am I feeling right now?
-            </label>
-            <textarea
-              id="feelingRightNow"
-              rows={3}
-              value={form.feelingRightNow}
-              onChange={(e) => updateField('feelingRightNow', e.target.value)}
-              placeholder="Check in with yourself right now..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="bestMoment">
-              What was the best moment of today?
-            </label>
-            <textarea
-              id="bestMoment"
-              rows={2}
-              value={form.bestMoment}
-              onChange={(e) => updateField('bestMoment', e.target.value)}
-              placeholder="A moment worth remembering..."
-              className="input-field resize-y"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-sm font-medium" htmlFor="otherThoughts">
-              Any other thoughts?
-            </label>
-            <textarea
-              id="otherThoughts"
-              rows={2}
-              value={form.otherThoughts}
-              onChange={(e) => updateField('otherThoughts', e.target.value)}
-              placeholder="Anything else you want to note..."
-              className="input-field resize-y"
-            />
-          </div>
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowMorePrompts((s) => !s)}
+            className="text-xs font-medium cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-lavender-strong)' }}
+          >
+            {showMorePrompts
+              ? '− Hide optional prompts'
+              : '+ Add more prompts (Happy, Sad, Thoughts, Feelings, Best Moment)'}
+          </button>
         </div>
+
+        {showMorePrompts && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="madeHappy">
+                What made me happy?
+              </label>
+              <textarea
+                id="madeHappy"
+                rows={2}
+                value={form.madeHappy}
+                onChange={(e) => updateField('madeHappy', e.target.value)}
+                placeholder="Even a small peaceful moment counts..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="madeSad">
+                What made me sad?
+              </label>
+              <textarea
+                id="madeSad"
+                rows={2}
+                value={form.madeSad}
+                onChange={(e) => updateField('madeSad', e.target.value)}
+                placeholder="Anything weighing on you today..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="thinkingAbout">
+                What am I thinking about?
+              </label>
+              <textarea
+                id="thinkingAbout"
+                rows={2}
+                value={form.thinkingAbout}
+                onChange={(e) => updateField('thinkingAbout', e.target.value)}
+                placeholder="Thoughts on your mind..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="feelingRightNow">
+                What am I feeling right now?
+              </label>
+              <textarea
+                id="feelingRightNow"
+                rows={2}
+                value={form.feelingRightNow}
+                onChange={(e) => updateField('feelingRightNow', e.target.value)}
+                placeholder="Check in with yourself right now..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="bestMoment">
+                What was the best moment of today?
+              </label>
+              <textarea
+                id="bestMoment"
+                rows={2}
+                value={form.bestMoment}
+                onChange={(e) => updateField('bestMoment', e.target.value)}
+                placeholder="A moment worth remembering..."
+                className="input-field resize-y"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-sm font-medium" htmlFor="otherThoughts">
+                Any other thoughts?
+              </label>
+              <textarea
+                id="otherThoughts"
+                rows={2}
+                value={form.otherThoughts}
+                onChange={(e) => updateField('otherThoughts', e.target.value)}
+                placeholder="Anything else you want to note..."
+                className="input-field resize-y"
+              />
+            </div>
+          </div>
+        )}
 
         {formError && (
           <p className="text-sm" style={{ color: 'var(--accent-pink-strong)' }}>

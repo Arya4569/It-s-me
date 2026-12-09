@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   RefreshCw,
-  ArrowUpRight,
   BookHeart,
   Wallet,
   Sprout,
@@ -267,10 +266,10 @@ export const DashboardSection: React.FC = () => {
         </div>
       </section>
 
-      {/* Navigation Cards */}
+      {/* Compact Navigation */}
       <section className="space-y-3">
-        <h2 className="font-serif-display text-2xl font-semibold">Sections</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <h2 className="font-serif-display text-2xl font-semibold">Quick Access</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
           {quickNavCards.map((card) => {
             const Icon = card.icon;
             return (
@@ -278,26 +277,11 @@ export const DashboardSection: React.FC = () => {
                 key={card.id}
                 type="button"
                 onClick={() => setActiveSection(card.id)}
-                className="surface-card px-4 py-3.5 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors hover:border-[var(--accent-lavender)] group"
+                className="surface-card px-3.5 py-3 text-left flex items-center gap-2.5 cursor-pointer transition-colors hover:border-[var(--accent-lavender)]"
+                title={card.subtitle}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: 'var(--bg-surface-soft)' }}
-                  >
-                    <Icon className="w-4 h-4" style={{ color: 'var(--accent-lavender-strong)' }} />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-medium truncate">{card.title}</h3>
-                    <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-                      {card.subtitle}
-                    </p>
-                  </div>
-                </div>
-                <ArrowUpRight
-                  className="w-4 h-4 shrink-0 opacity-50 group-hover:opacity-100 transition-opacity"
-                  style={{ color: 'var(--text-muted)' }}
-                />
+                <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-lavender-strong)' }} />
+                <span className="text-xs sm:text-sm font-medium truncate">{card.title}</span>
               </button>
             );
           })}

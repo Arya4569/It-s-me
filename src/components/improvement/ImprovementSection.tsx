@@ -87,6 +87,7 @@ export const ImprovementSection: React.FC = () => {
 
   const [form, setForm] = useState<ImprovementFormState>(() => emptyImprovement(today));
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showAllQuestions, setShowAllQuestions] = useState<boolean>(false);
   const [dateFilter, setDateFilter] = useState<string>('');
   const [showCompare, setShowCompare] = useState<boolean>(false);
   const [compareLeftDate, setCompareLeftDate] = useState<string>(yesterday);
@@ -119,6 +120,7 @@ export const ImprovementSection: React.FC = () => {
     );
     setEditingId(null);
     setForm(emptyImprovement(today));
+    setShowAllQuestions(false);
   };
 
   const handleEdit = (entry: ImprovementEntry) => {
@@ -135,6 +137,15 @@ export const ImprovementSection: React.FC = () => {
       mistakeCorrected: entry.mistakeCorrected,
       improveTomorrow: entry.improveTomorrow,
     });
+    const hasExtra = Boolean(
+      entry.careerAction ||
+        entry.skillPracticed ||
+        entry.goodHabit ||
+        entry.personalGrowth ||
+        entry.comparedToYesterday ||
+        entry.mistakeCorrected
+    );
+    setShowAllQuestions(hasExtra);
     setError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -142,6 +153,7 @@ export const ImprovementSection: React.FC = () => {
   const handleCancelEdit = () => {
     setEditingId(null);
     setForm(emptyImprovement(today));
+    setShowAllQuestions(false);
     setError('');
   };
 
@@ -273,8 +285,12 @@ export const ImprovementSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {QUESTIONS.map((q) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {QUESTIONS.filter((q) =>
+            showAllQuestions
+              ? true
+              : q.key === 'learnedToday' || q.key === 'studyTime' || q.key === 'improveTomorrow'
+          ).map((q) => (
             <div key={q.key} className="space-y-1.5">
               <label className="block text-sm font-medium" htmlFor={`imp-${q.key}`}>
                 {q.label}
@@ -289,6 +305,19 @@ export const ImprovementSection: React.FC = () => {
               />
             </div>
           ))}
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowAllQuestions((s) => !s)}
+            className="text-xs font-medium cursor-pointer hover:underline"
+            style={{ color: 'var(--accent-lavender-strong)' }}
+          >
+            {showAllQuestions
+              ? '− Show fewer questions'
+              : '+ More questions (Career, Skill, Habit, Personal Growth, Mistakes)'}
+          </button>
         </div>
 
         {error && (
