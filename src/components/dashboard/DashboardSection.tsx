@@ -2,14 +2,7 @@ import React, { useState } from 'react';
 import {
   RefreshCw,
   BookHeart,
-  Wallet,
-  Sprout,
-  MessageCircleHeart,
-  ShieldAlert,
   MoonStar,
-  CalendarDays,
-  BellRing,
-  Settings,
   CheckCircle2,
   Clock,
   Heart,
@@ -19,7 +12,6 @@ import { formatFullDate, formatShortDate, getTodayISO } from '../../utils/date';
 import { formatMoney } from '../../utils/currency';
 import { computeMoneySummary } from '../../utils/calculations';
 import { getQuoteForDate, MOTIVATIONAL_QUOTES } from '../../data/quotes';
-import { SectionId } from '../../types';
 
 export const DashboardSection: React.FC = () => {
   const { data, setActiveSection } = useApp();
@@ -45,73 +37,6 @@ export const DashboardSection: React.FC = () => {
   const recentLessons = [...data.lifeLessons]
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 3);
-
-  const pendingRemindersCount = data.reminders.filter((r) => !r.completed).length;
-
-  const quickNavCards: {
-    id: SectionId;
-    title: string;
-    subtitle: string;
-    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
-  }[] = [
-    {
-      id: 'journal',
-      title: 'My Daily Journal',
-      subtitle: 'Write about your day and feelings',
-      icon: BookHeart,
-    },
-    {
-      id: 'money',
-      title: 'Money Tracker',
-      subtitle: 'Track income and expenses',
-      icon: Wallet,
-    },
-    {
-      id: 'improvement',
-      title: 'My Self Improvement',
-      subtitle: 'Record daily learning and habits',
-      icon: Sprout,
-    },
-    {
-      id: 'people',
-      title: 'People & Their Words',
-      subtitle: 'Remember conversations and lessons',
-      icon: MessageCircleHeart,
-    },
-    {
-      id: 'lessons',
-      title: 'Things I Will Never Repeat',
-      subtitle: 'Life lessons and promises to self',
-      icon: ShieldAlert,
-    },
-    {
-      id: 'reflection',
-      title: 'Daily Reflection',
-      subtitle: 'End-of-day check-in before sleep',
-      icon: MoonStar,
-    },
-    {
-      id: 'calendar',
-      title: 'Calendar & History',
-      subtitle: 'Revisit any past date',
-      icon: CalendarDays,
-    },
-    {
-      id: 'reminders',
-      title: 'My Reminders',
-      subtitle:
-        pendingRemindersCount > 0
-          ? `${pendingRemindersCount} pending reminder${pendingRemindersCount > 1 ? 's' : ''}`
-          : 'Personal reminders and goals',
-      icon: BellRing,
-    },
-    {
-      id: 'settings',
-      title: 'Settings',
-      subtitle: 'Theme, currency, privacy lock, backup',
-      icon: Settings,
-    },
-  ];
 
   const handleNextQuote = () => {
     setQuoteIdx((curr) => {
@@ -263,28 +188,6 @@ export const DashboardSection: React.FC = () => {
               </>
             )}
           </div>
-        </div>
-      </section>
-
-      {/* Compact Navigation */}
-      <section className="space-y-3">
-        <h2 className="font-serif-display text-2xl font-semibold">Quick Access</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          {quickNavCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => setActiveSection(card.id)}
-                className="surface-card px-3.5 py-3 text-left flex items-center gap-2.5 cursor-pointer transition-colors hover:border-[var(--accent-lavender)]"
-                title={card.subtitle}
-              >
-                <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-lavender-strong)' }} />
-                <span className="text-xs sm:text-sm font-medium truncate">{card.title}</span>
-              </button>
-            );
-          })}
         </div>
       </section>
 
