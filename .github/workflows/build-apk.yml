@@ -1,0 +1,90 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/itsme-release.keystore" \
+            -alias itsme \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "itsme-release-key" \
+            -keypass "itsme-release-key" \
+            -dname "CN=It's me, OU=MYDAY, O=Personal, L=Local, S=MH, C=IN"
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Build shrunk release APK
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/itsme-release.keystore
+          KEYSTORE_PASSWORD: itsme-release-key
+          KEY_ALIAS: itsme
+          KEY_PASSWORD: itsme-release-key
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare and measure APK
+        id: apk
+        run: |
+          mkdir -p apk-out
+          cp android/app/build/outputs/apk/release/app-release.apk apk-out/Its-me.apk
+          ls -lh apk-out/Its-me.apk
+          SIZE_BYTES=$(stat -c%s apk-out/Its-me.apk)
+          echo "size_bytes=$SIZE_BYTES" >> "$GITHUB_OUTPUT"
+          echo "APK size: $SIZE_BYTES bytes"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Its-me-android-apk
+          path: apk-out/Its-me.apk
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk apk-out/Its-me.apk --clobber
+          else
+            gh release create latest-apk apk-out/Its-me.apk \
+              --title "It's me — Android APK" \
+              --notes "Latest Android APK built automatically via GitHub Actions."
+          fi
