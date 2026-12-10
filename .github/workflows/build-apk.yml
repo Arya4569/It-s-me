@@ -32,7 +32,6 @@ jobs:
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           echo "Using Android SDK at: $SDK_DIR"
           SDKMANAGER=$(find "$SDK_DIR" -name sdkmanager -type f 2>/dev/null | head -n 1)
-          echo "Found sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
 
       - name: Install npm dependencies
@@ -42,7 +41,16 @@ jobs:
         run: npm run build
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        env:
+          CAP_TELEMETRY_DISABLED: '1'
+        run: |
+          mkdir -p android/app/src/main/assets
+          if ! ./node_modules/.bin/cap sync android > sync.log 2>&1; then
+            cat sync.log
+            echo "::error::$(tr '\n' ' ' < sync.log | tail -c 400)"
+            exit 1
+          fi
+          cat sync.log
 
       - name: Generate signing keystore
         run: |
@@ -64,7 +72,13 @@ jobs:
           KEYSTORE_PASSWORD: itsme-release-key
           KEY_ALIAS: itsme
           KEY_PASSWORD: itsme-release-key
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          if ! ./gradlew assembleRelease --no-daemon > gradle.log 2>&1; then
+            tail -n 60 gradle.log
+            echo "::error::$(tail -n 15 gradle.log | tr '\n' ' ' | tail -c 450)"
+            exit 1
+          fi
+          tail -n 20 gradle.log
 
       - name: Prepare and measure APK
         id: apk
