@@ -527,8 +527,8 @@ export const MoneySection: React.FC = () => {
       {/* Transaction Details Modal */}
       {selectedTx && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(22, 16, 24, 0.5)', backdropFilter: 'blur(4px)' }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 safe-pt safe-pb"
+          style={{ backgroundColor: 'rgba(22, 16, 24, 0.55)' }}
           role="dialog"
           aria-modal="true"
         >

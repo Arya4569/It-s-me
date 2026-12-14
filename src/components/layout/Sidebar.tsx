@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   LayoutDashboard,
   BookHeart,
@@ -54,6 +54,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { data, activeSection, setActiveSection, toggleTheme, lockNow } = useApp();
 
+  useEffect(() => {
+    if (!mobileOpen || typeof document === 'undefined' || !document.body) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   const handleSelect = (id: SectionId) => {
     setActiveSection(id);
     onCloseMobile();
@@ -64,7 +80,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return (
       <div
-        className="h-full flex flex-col border-r transition-all duration-200"
+        className={`h-full flex flex-col border-r transition-all duration-200 ${
+          isMobile ? 'safe-pt safe-pb' : ''
+        }`}
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-soft)',
@@ -227,18 +245,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {sidebarContent(false)}
       </aside>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div
-            className="fixed inset-0"
-            style={{ backgroundColor: 'rgba(20, 15, 22, 0.45)', backdropFilter: 'blur(3px)' }}
-            onClick={onCloseMobile}
-          />
-          <aside className="relative z-10 w-72 max-w-[85vw] h-full">
-            {sidebarContent(true)}
-          </aside>
-        </div>
-      )}
+      <div
+        className={`fixed inset-0 z-40 lg:hidden flex transition-opacity duration-200 ${
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        aria-hidden={!mobileOpen}
+      >
+        <div
+          className="fixed inset-0"
+          style={{ backgroundColor: 'rgba(20, 15, 22, 0.45)' }}
+          onClick={onCloseMobile}
+        />
+        <aside
+          className={`relative z-10 w-72 max-w-[85vw] h-full transition-transform duration-200 ease-out will-change-transform ${
+            mobileOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          {sidebarContent(true)}
+        </aside>
+      </div>
     </>
   );
 };

@@ -25,7 +25,7 @@ export const LockScreen: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center p-4"
+      className="min-h-screen flex items-center justify-center p-4 safe-pt safe-pb"
       style={{ backgroundColor: 'var(--bg-canvas)' }}
     >
       <div className="surface-card w-full max-w-md p-8 text-center animate-gentle">

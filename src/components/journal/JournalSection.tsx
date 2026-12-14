@@ -88,24 +88,31 @@ export const JournalSection: React.FC = () => {
     );
 
     if (!editingId) {
-      try {
-        if (hasContent) {
-          localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
-          setAutoSaveStatus('Draft saved');
-        } else {
+      if (!hasContent) {
+        try {
           localStorage.removeItem(DRAFT_KEY);
-          setAutoSaveStatus('');
+        } catch {
+          // ignore
         }
-      } catch {
-        // ignore
+        setAutoSaveStatus((prev) => (prev === '' ? prev : ''));
+        return;
       }
-      return;
+
+      const timer = setTimeout(() => {
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+          setAutoSaveStatus((prev) => (prev === 'Draft saved' ? prev : 'Draft saved'));
+        } catch {
+          // ignore
+        }
+      }, 250);
+      return () => clearTimeout(timer);
     }
 
     if (!hasContent) return;
     const timer = setTimeout(() => {
       saveJournal(form, editingId);
-      setAutoSaveStatus('Auto-saved');
+      setAutoSaveStatus((prev) => (prev === 'Auto-saved' ? prev : 'Auto-saved'));
     }, 800);
 
     return () => clearTimeout(timer);

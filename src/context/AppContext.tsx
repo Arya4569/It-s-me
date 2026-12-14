@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import {
   AppData,
   DailyReflection,
@@ -53,6 +53,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 interface AppContextValue {
   data: AppData;
+  todayISO: string;
   activeSection: SectionId;
   setActiveSection: (section: SectionId) => void;
   calendarDate: string;
@@ -155,9 +156,16 @@ function totalRecordCount(d: AppData): number {
   );
 }
 
+function isNativeCapacitor(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [data, setData] = useState<AppData>(() => loadFromLocalStorage());
-  const [activeSection, setActiveSection] = useState<SectionId>('dashboard');
+  const [todayISO, setTodayISO] = useState<string>(() => getTodayISO());
+  const [activeSection, setActiveSectionState] = useState<SectionId>('dashboard');
   const [calendarDate, setCalendarDate] = useState<string>(() => getTodayISO());
   const [isLocked, setIsLocked] = useState<boolean>(() => Boolean(loadFromLocalStorage().settings.pinHash));
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -174,7 +182,86 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }));
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
   const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const lastOtaCheckMsRef = useRef<number>(0);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const activeSectionRef = useRef<SectionId>(activeSection);
+  activeSectionRef.current = activeSection;
+
+  const setActiveSection = useCallback((section: SectionId) => {
+    const prev = activeSectionRef.current;
+    if (prev !== section) {
+      setActiveSectionState(section);
+      if (typeof window !== 'undefined') {
+        try {
+          if (typeof window.scrollTo === 'function') {
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }
+          if (window.history && typeof window.history.pushState === 'function') {
+            if (section === 'dashboard') {
+              if (window.history.state?.section && window.history.state.section !== 'dashboard') {
+                window.history.replaceState({ section: 'dashboard' }, '');
+              }
+            } else if (prev === 'dashboard') {
+              window.history.pushState({ section }, '');
+            } else {
+              window.history.replaceState({ section }, '');
+            }
+          }
+        } catch {
+          // ignore history/scroll errors in restricted environments
+        }
+      }
+    } else if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // Sync browser/Android back navigation & day rollover on resume
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return;
+    }
+    try {
+      if (window.history && typeof window.history.replaceState === 'function' && !window.history.state) {
+        window.history.replaceState({ section: 'dashboard' }, '');
+      }
+    } catch {
+      // ignore
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      const target = (event.state?.section as SectionId | undefined) || 'dashboard';
+      setActiveSectionState(target);
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+
+    const refreshToday = () => {
+      const current = getTodayISO();
+      setTodayISO((prev) => (prev === current ? prev : current));
+    };
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        refreshToday();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('focus', refreshToday);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('focus', refreshToday);
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
+  }, []);
 
   // Check IndexedDB on mount in case it holds data or large photo when localStorage was empty
   useEffect(() => {
@@ -201,13 +288,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  // Persist on every change
+  // Persist immediately to localStorage and debounce IndexedDB writes to keep typing/tapping 60fps
+  const pendingDataRef = useRef<AppData>(data);
+  pendingDataRef.current = data;
+
   useEffect(() => {
     saveToLocalStorage(data);
-    if (hydratedIdb) {
+    if (!hydratedIdb) return;
+    const timer = setTimeout(() => {
       void saveToIndexedDB(data);
-    }
+    }, 250);
+    return () => clearTimeout(timer);
   }, [data, hydratedIdb]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const flushIdb = () => {
+      if (hydratedIdb) {
+        void saveToIndexedDB(pendingDataRef.current);
+      }
+    };
+    const onVisChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushIdb();
+      }
+    };
+    window.addEventListener('pagehide', flushIdb);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisChange);
+    }
+    return () => {
+      window.removeEventListener('pagehide', flushIdb);
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', onVisChange);
+      }
+    };
+  }, [hydratedIdb]);
 
   // Apply theme class to html
   useEffect(() => {
@@ -229,10 +345,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const dismissToast = useCallback(() => setToast(null), []);
 
-  const openDateInCalendar = useCallback((dateISO: string) => {
-    setCalendarDate(dateISO);
-    setActiveSection('calendar');
-  }, []);
+  const openDateInCalendar = useCallback(
+    (dateISO: string) => {
+      setCalendarDate(dateISO);
+      setActiveSection('calendar');
+    },
+    [setActiveSection]
+  );
 
   const unlockWithPasscode = useCallback(
     async (passcode: string) => {
@@ -592,11 +711,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setData(fresh);
     setIsLocked(false);
     setActiveSection('dashboard');
-  }, []);
+  }, [setActiveSection]);
 
   const checkForUpdates = useCallback(
     async (manual = false) => {
-      setOta((prev) => ({ ...prev, checking: true }));
+      const nowMs = Date.now();
+      if (!manual && nowMs - lastOtaCheckMsRef.current < 300_000) {
+        return;
+      }
+      lastOtaCheckMsRef.current = nowMs;
+
+      if (manual) {
+        setOta((prev) => ({ ...prev, checking: true }));
+      }
       try {
         if (swRegistrationRef.current) {
           await swRegistrationRef.current.update().catch(() => {});
@@ -616,15 +743,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const hasWaitingWorker = Boolean(waitingWorkerRef.current);
         const updateReady = hasNewVersion || hasWaitingWorker;
 
-        setOta((prev) => ({
-          ...prev,
-          remoteVersion: manifest?.version ?? prev.remoteVersion,
-          releaseNotes: manifest?.notes ?? prev.releaseNotes,
-          updateAvailable: updateReady,
-          checking: false,
-          lastCheckedAt: nowLabel,
-          bannerDismissed: updateReady && manual ? false : prev.bannerDismissed,
-        }));
+        setOta((prev) => {
+          const nextRemote = manifest?.version ?? prev.remoteVersion;
+          const nextNotes = manifest?.notes ?? prev.releaseNotes;
+          const nextBannerDismissed = updateReady && manual ? false : prev.bannerDismissed;
+          if (
+            !manual &&
+            prev.remoteVersion === nextRemote &&
+            prev.releaseNotes === nextNotes &&
+            prev.updateAvailable === updateReady &&
+            prev.bannerDismissed === nextBannerDismissed &&
+            !prev.checking
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            remoteVersion: nextRemote,
+            releaseNotes: nextNotes,
+            updateAvailable: updateReady,
+            checking: false,
+            lastCheckedAt: nowLabel,
+            bannerDismissed: nextBannerDismissed,
+          };
+        });
 
         if (manual) {
           if (updateReady) {
@@ -636,7 +778,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
       } catch {
-        setOta((prev) => ({ ...prev, checking: false }));
+        setOta((prev) => (prev.checking ? { ...prev, checking: false } : prev));
         if (manual) {
           showToast('Could not check for updates right now.', 'error');
         }
@@ -663,9 +805,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [installPrompt, showToast]);
 
-  // Register Service Worker (production) & capture PWA install prompt + automatic OTA checks
+  // Register Service Worker (web/PWA production only) & capture PWA install prompt + throttled OTA checks
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return;
+    }
+
+    const nativeApp = isNativeCapacitor();
+
+    if (nativeApp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      // Ensure bundled APK assets are never shadowed by an old Service Worker cache
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
       return;
     }
 
@@ -708,7 +861,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
     }
 
-    // Check remote version manifest once on launch and when app regains focus
+    // Check remote version manifest once on web launch and throttled when regains focus
     void checkForUpdates(false);
     const onFocus = () => {
       void checkForUpdates(false);
@@ -721,56 +874,99 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [checkForUpdates]);
 
-  return (
-    <AppContext.Provider
-      value={{
-        data,
-        activeSection,
-        setActiveSection,
-        calendarDate,
-        setCalendarDate,
-        openDateInCalendar,
-        isLocked,
-        unlockWithPasscode,
-        lockNow,
-        updatePasscode,
-        updateSettings,
-        toggleTheme,
-        toast,
-        showToast,
-        dismissToast,
-        saveJournal,
-        deleteJournal,
-        saveTransaction,
-        deleteTransaction,
-        saveImprovement,
-        deleteImprovement,
-        savePeopleNote,
-        deletePeopleNote,
-        saveLifeLesson,
-        toggleLessonFavorite,
-        deleteLifeLesson,
-        saveLearnedFromPerson,
-        toggleLearnedPersonFavorite,
-        deleteLearnedFromPerson,
-        saveReflection,
-        deleteReflection,
-        saveReminder,
-        toggleReminder,
-        deleteReminder,
-        restoreBackup,
-        clearAllData,
-        ota,
-        checkForUpdates,
-        applyOtaUpdate,
-        dismissOtaBanner,
-        canInstallApp: Boolean(installPrompt),
-        promptInstallApp,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+  const contextValue = useMemo<AppContextValue>(
+    () => ({
+      data,
+      todayISO,
+      activeSection,
+      setActiveSection,
+      calendarDate,
+      setCalendarDate,
+      openDateInCalendar,
+      isLocked,
+      unlockWithPasscode,
+      lockNow,
+      updatePasscode,
+      updateSettings,
+      toggleTheme,
+      toast,
+      showToast,
+      dismissToast,
+      saveJournal,
+      deleteJournal,
+      saveTransaction,
+      deleteTransaction,
+      saveImprovement,
+      deleteImprovement,
+      savePeopleNote,
+      deletePeopleNote,
+      saveLifeLesson,
+      toggleLessonFavorite,
+      deleteLifeLesson,
+      saveLearnedFromPerson,
+      toggleLearnedPersonFavorite,
+      deleteLearnedFromPerson,
+      saveReflection,
+      deleteReflection,
+      saveReminder,
+      toggleReminder,
+      deleteReminder,
+      restoreBackup,
+      clearAllData,
+      ota,
+      checkForUpdates,
+      applyOtaUpdate,
+      dismissOtaBanner,
+      canInstallApp: Boolean(installPrompt),
+      promptInstallApp,
+    }),
+    [
+      data,
+      todayISO,
+      activeSection,
+      setActiveSection,
+      calendarDate,
+      openDateInCalendar,
+      isLocked,
+      unlockWithPasscode,
+      lockNow,
+      updatePasscode,
+      updateSettings,
+      toggleTheme,
+      toast,
+      showToast,
+      dismissToast,
+      saveJournal,
+      deleteJournal,
+      saveTransaction,
+      deleteTransaction,
+      saveImprovement,
+      deleteImprovement,
+      savePeopleNote,
+      deletePeopleNote,
+      saveLifeLesson,
+      toggleLessonFavorite,
+      deleteLifeLesson,
+      saveLearnedFromPerson,
+      toggleLearnedPersonFavorite,
+      deleteLearnedFromPerson,
+      saveReflection,
+      deleteReflection,
+      saveReminder,
+      toggleReminder,
+      deleteReminder,
+      restoreBackup,
+      clearAllData,
+      ota,
+      checkForUpdates,
+      applyOtaUpdate,
+      dismissOtaBanner,
+      installPrompt,
+      promptInstallApp,
+    ]
   );
+
+  return <AppContext.Provider value={contextValue}>{children}</AppContext.Provider>;
 };
 
 export function useApp(): AppContextValue {

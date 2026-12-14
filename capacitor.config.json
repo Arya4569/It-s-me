@@ -1,5 +1,8 @@
 {
   "appId": "com.itsme.myday",
   "appName": "It's me",
-  "webDir": "dist"
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#faf8f5"
+  }
 }

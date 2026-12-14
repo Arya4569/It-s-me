@@ -10,9 +10,12 @@ export const Toast: React.FC = () => {
     toast.tone === 'error' ? AlertCircle : toast.tone === 'info' ? Info : CheckCircle2;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm animate-gentle">
+    <div
+      className="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:max-w-sm animate-gentle pointer-events-none"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    >
       <div
-        className="surface-card px-4 py-3 flex items-center gap-3"
+        className="surface-card px-4 py-3 flex items-center gap-3 pointer-events-auto"
         style={{
           borderColor:
             toast.tone === 'error'
