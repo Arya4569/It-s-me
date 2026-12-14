@@ -1,5 +1,5 @@
 {
-  "version": "1.0.1",
-  "buildTime": "2026-12-14T10:35:00.000Z",
-  "notes": "Smoother Android & mobile navigation, safe-area fixes, back-button support, and improved Home layout."
+  "version": "1.0.2",
+  "buildTime": "2026-12-14T10:55:00.000Z",
+  "notes": "Fixed Android status bar overlap and icon contrast, plus smoother mobile navigation and Home layout."
 }

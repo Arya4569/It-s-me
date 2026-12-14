@@ -325,13 +325,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [hydratedIdb]);
 
-  // Apply theme class to html
+  // Apply theme class to html and sync native Android status/navigation bar icon contrast
   useEffect(() => {
-    const root = document.documentElement;
-    if (data.settings.theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    const isDark = data.settings.theme === 'dark';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+    if (typeof window !== 'undefined') {
+      const sysBars = (
+        window as unknown as {
+          Capacitor?: {
+            Plugins?: {
+              SystemBars?: {
+                setStyle?: (opts: { style: 'LIGHT' | 'DARK' }) => Promise<void>;
+              };
+            };
+          };
+        }
+      ).Capacitor?.Plugins?.SystemBars;
+      if (sysBars && typeof sysBars.setStyle === 'function') {
+        void sysBars.setStyle({ style: isDark ? 'DARK' : 'LIGHT' }).catch(() => {});
+      }
     }
   }, [data.settings.theme]);
 
